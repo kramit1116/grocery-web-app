@@ -26,6 +26,11 @@ def secret_key():
     return key or 'only-for-development'
 
 
+# Demo mode: one-click logins and sample data that is rebuilt every night.
+app.config['DEMO'] = os.getenv('DEMO') == '1'
+app.config['CRON_SECRET'] = os.getenv('CRON_SECRET')
+# A product photo may be 1 MB; the rest of the form needs very little.
+app.config['MAX_CONTENT_LENGTH'] = 2 * 1024 * 1024
 app.config['SECRET_KEY'] = secret_key()
 app.config['SQLALCHEMY_DATABASE_URI'] = database_uri()
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
