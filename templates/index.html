@@ -9,43 +9,7 @@
             <div class="products">
                 {% for product in category.products %}
                 {% if (param=='pname' and query.lower() in product.name.lower()) or (param=='price' and product.price <=query) or (not param)%}
-                    
-                
-                    <div class="card" style="width: 18rem;">
-                        <img src="https://picsum.photos/200/200" class="card-img-top" alt="{{product.name}}">
-                        <div class="card-body">
-                            <h5 class="card-title">{{product.name}}</h5>
-                            <p class="card-text">
-                                <div class="price">
-                                    <strong>Price:</strong>
-                                    &#8377;{{product.price}}
-                                </div>
-                                <div class="available">
-                                    <strong>Available:</strong>
-                                    {{product.quantity}}
-                                </div>
-                                <div class="man_date">
-                                    <strong>Manufacture Date:</strong>
-                                    {{product.man_date}}
-                                </div>
-                            </p>
-                            {% if product.quantity >0 %}
-                                <div class="quantity">
-                                    <form action="{{url_for('add_to_cart', product_id=product.id)}}" class="form" method="POST">
-                                        <label for="{{product.id}}" >Quantity:</label>
-                                        <input type="number" class='form-control' id ='{{product.id}}' name="quantity" min="1" max="{{product.quantity}}" value="1">
-                                        <input type="submit" value="Add to Cart" class="btn btn-success">
-                                    </form>
-                                </div>
-                            {% else %}
-
-                                <button class="alert alert-warning" role="alert">
-                                    <i class="fas fa-times"></i>
-                                     Out of Stock!
-                                </button>
-                            {% endif %}
-                        </div>
-                    </div>
+                    {% include 'product/card.html' %}
                 {% endif %}
                 {% endfor %}
             </div>

@@ -1,0 +1,20 @@
+{% extends 'layout.html' %}
+
+{% block title %}
+    Search results
+{% endblock %}
+
+{% block content %}
+    <form action="{{url_for('search')}}" method="GET" class="d-flex my-4" role="search">
+        <input class="form-control me-2" type="search" value="{{query}}" placeholder="Search for a product..." aria-label="Search" name="query">
+        <button class="btn btn-outline-primary" type="submit">Search</button>
+    </form>
+    <h1>Results for "{{query}}"</h1>
+    <div class="d-flex flex-wrap justify-content-center gap-3">
+        {% for product in products %}
+            {% include 'product/card.html' %}
+        {% else %}
+            <p class="text-muted">No product matches.</p>
+        {% endfor %}
+    </div>
+{% endblock %}
