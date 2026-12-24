@@ -1,5 +1,8 @@
-from app import app
+import os
+from core import app
+from config import DEPLOYED
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import text
 from werkzeug.security import generate_password_hash
 db = SQLAlchemy(app)
 
@@ -45,15 +48,24 @@ class Order(db.Model):
     transaction_id = db.Column(db.Integer, db.ForeignKey('transaction.id'), nullable=False)
     product_id = db.Column(db.Integer, db.ForeignKey('product.id'), nullable=False)
     quantity = db.Column(db.Integer, nullable=False)
-    price = db.Column(db.Integer, nullable=False)
+    price = db.Column(db.Float, nullable=False)
+
+def set_up_database():
+    """Create the tables and the first admin. Safe when several copies of the app start at the same moment."""
+    with db.engine.begin() as connection:
+        if connection.dialect.name == 'postgresql':
+            connection.execute(text('SELECT pg_advisory_xact_lock(20260204)'))
+        db.metadata.create_all(connection)
+
+        if connection.execute(db.select(User.id).where(User.is_admin)).first():
+            return
+        password = os.getenv('ADMIN_PASSWORD') or (None if DEPLOYED else '123')
+        if not password:
+            app.logger.warning('No admin was created: set ADMIN_PASSWORD and restart.')
+            return
+        connection.execute(db.insert(User).values(
+            username='admin', passhash=generate_password_hash(password), is_admin=True, name='Admin'))
+
 
 with app.app_context():
-    db.create_all()
-
-    admin = User.query.filter_by(is_admin=True).first()
-
-    if not admin:
-        passhash = generate_password_hash('123')
-        admin_user = User(username='admin',passhash=passhash,is_admin=True,name='Admin')
-        db.session.add(admin_user)
-        db.session.commit()
+    set_up_database()
