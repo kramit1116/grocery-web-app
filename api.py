@@ -1,6 +1,6 @@
 from flask_restful import Resource,Api
 from models import Category
-from app import app
+from core import app
 
 api = Api(app)
 class CategoryRe(Resource):
