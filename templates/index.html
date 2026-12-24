@@ -1,36 +1,40 @@
 {% extends 'layout.html' %}
 
 {% block content %}
-    {% include 'searchbar.html' with context  %}
-    <hr>
-    <div class="categories-list">
-        {% for category in categories %}
-            <h2>{{category.name}}</h2>
-            <div class="products">
-                {% for product in category.products %}
-                {% if (param=='pname' and query.lower() in product.name.lower()) or (param=='price' and product.price <=query) or (not param)%}
+    <div class="shop-head">
+        <h1>What do you need today?</h1>
+        {% include 'searchbar.html' %}
+    </div>
+
+    {% if query %}
+        <p class="filtered">Showing {{ parameters[param]|lower }} “{{ query }}”. <a href="{{ url_for('index', view='shop' if user and user.is_admin else None) }}">Show everything</a></p>
+    {% endif %}
+
+    {% if shelves|length > 1 %}
+        <nav class="shelves" aria-label="Categories">
+            {% for category, products in shelves %}
+                <a href="#c{{ category.id }}"><img src="{{ products[0]|picture }}" alt="" width="34" height="34">{{ category.name }}</a>
+            {% endfor %}
+        </nav>
+    {% endif %}
+
+    {% for category, products in shelves %}
+        <section class="shelf" id="c{{ category.id }}">
+            <h2>{{ category.name }}</h2>
+            <div class="grid">
+                {% for product in products %}
                     {% include 'product/card.html' %}
-                {% endif %}
                 {% endfor %}
             </div>
-        {% endfor %}
-    </div>
-{% endblock %}
-
-{% block style %}
-    <style>
-        .categories-list {
-            display:flex;
-            flex-direction: column;
-            align-items: center;
-        }
-        .products {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-        }
-        .card {
-            margin: 10px;
-        }
-    </style>
+        </section>
+    {% else %}
+        <div class="empty">
+            <img src="{{ url_for('static', filename='pictures/bag.svg') }}" alt="" width="140" height="140">
+            {% if query %}
+                <p>Nothing matches “{{ query }}”.</p><a class="btn" href="{{ url_for('index') }}">Show everything</a>
+            {% else %}
+                <p>The shelves are empty for now. Please come back soon.</p>
+            {% endif %}
+        </div>
+    {% endfor %}
 {% endblock %}

@@ -1,0 +1,17 @@
+{% macro icon(name) %}<svg class="icon" aria-hidden="true" focusable="false"><use href="{{ url_for('static', filename='icons.svg') }}#{{ name }}"></use></svg>{% endmacro %}
+
+{% macro token() %}<input type="hidden" name="csrf" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro stepper(name, value, maximum, label, minimum=1) %}
+<span class="stepper">
+    <button type="button" data-step="-1" aria-label="One less {{ label }}" hidden>{{ icon('minus') }}</button>
+    <input type="number" name="{{ name }}" value="{{ value }}" min="{{ minimum }}" max="{{ maximum }}" inputmode="numeric" aria-label="Quantity of {{ label }}" required>
+    <button type="button" data-step="1" aria-label="One more {{ label }}" hidden>{{ icon('plus') }}</button>
+</span>
+{% endmacro %}
+
+{% macro stock_badge(product) %}
+{% if product.quantity == 0 %}<span class="badge out">Out of stock</span>
+{% elif product.quantity <= low_stock %}<span class="badge low">Only {{ product.quantity }} left</span>
+{% else %}<span class="badge ok">{{ product.quantity }} in stock</span>{% endif %}
+{% endmacro %}

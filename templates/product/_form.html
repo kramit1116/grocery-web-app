@@ -1,0 +1,25 @@
+{% from 'macros.html' import token %}
+{# typed: what was entered, when it had a mistake in it #}
+{% set value = typed or ({'name': product.name, 'price': '%.2f'|format(product.price), 'quantity': product.quantity, 'man_date': product.man_date, 'unit': product.unit or ''} if product else {'price': '', 'quantity': 1, 'man_date': today}) %}
+{% set chosen = (typed.category_id|int) if typed else (product.category_id if product else category.id) %}
+{{ token() }}
+<label>Product name <input type="text" name="name" value="{{ value.name }}" maxlength="60" required></label>
+<p class="hint">The drawing is picked from the name (English or Hindi: “Aloo”, “Doodh”), then from the category.</p>
+<div class="two">
+    <label>Price (₹) <input type="number" name="price" value="{{ value.price }}" min="0" max="100000" step="0.01" inputmode="decimal" required></label>
+    <label><span>Unit <small>(optional)</small></span> <input type="text" name="unit" value="{{ value.unit }}" maxlength="20" placeholder="1 kg, dozen"></label>
+    <label>Quantity in stock <input type="number" name="quantity" value="{{ value.quantity }}" min="0" max="100000" inputmode="numeric" required></label>
+    <label>Manufacture date <input type="date" name="man_date" value="{{ value.man_date }}" max="{{ today }}" required></label>
+</div>
+<label>Category
+    <select name="category_id" required>
+        {% for cat in categories %}<option value="{{ cat.id }}" {{ 'selected' if cat.id == chosen }}>{{ cat.name }}</option>{% endfor %}
+    </select>
+</label>
+<div class="photo-field">
+    {% if product %}<img src="{{ product|picture }}" alt="Current picture" width="96" height="96">{% endif %}
+    <div>
+        <label><span>Real photo <small>(optional: JPEG, PNG or WebP, up to 1 MB)</small></span> <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" data-max="1048576"></label>
+        {% if product and product.photo %}<label class="check"><input type="checkbox" name="remove_photo" value="1"> Remove the photo and use the drawing</label>{% endif %}
+    </div>
+</div>

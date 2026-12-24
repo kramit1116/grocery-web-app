@@ -1,15 +1,13 @@
-<div class="container-fluid mt-3">
-    <form action="" method="GET" class="d-flex my-4" role="search">
-        <select name="parameter" id="parameter" class="form-select me-2" style="width: 150px;">
-            {% for parameter in parameters %}
-                {% if param and parameter == param %}
-                    <option value="{{parameter}}" selected>{{parameters[parameter]}}</option>
-                {% else %}
-                    <option value="{{parameter}}">{{parameters[parameter]}}</option>
-                {% endif %}
-            {% endfor %}
-        </select>
-        <input class="form-control me-2" type="search" value="{{value}}" placeholder="Search for..." aria-label="Search" name="query">
-        <button class="btn btn-outline-primary" type="submit">Search</button>
-    </form>
-</div>
+{% from 'macros.html' import icon %}
+<form action="{{ url_for('index') }}" method="get" class="search" role="search">
+    <label class="sr" for="parameter">Search by</label>
+    <select name="parameter" id="parameter">
+        {% for key, label in parameters.items() %}
+            <option value="{{ key }}" {{ 'selected' if key == (param or 'pname') }}>{{ label }}</option>
+        {% endfor %}
+    </select>
+    <label class="sr" for="query">Search for</label>
+    <input id="query" type="search" name="query" value="{{ query }}" maxlength="60" placeholder="Atta, doodh, 100…">
+    {% if user and user.is_admin %}<input type="hidden" name="view" value="shop">{% endif %}
+    <button class="btn">{{ icon('search') }}<span>Search</span></button>
+</form>

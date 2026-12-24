@@ -1,18 +1,16 @@
 {% extends 'layout.html' %}
+{% from 'macros.html' import icon, token %}
 
-{% block title %}
-    Delete Product
-{% endblock %}
+{% block title %}Delete product{% endblock %}
 
 {% block content %}
-    <h1 class="display-1">
-        Delete Product
-    </h1>
-    <p class="f3">Are you sure you want to delete the category "{{product.name}}"?</p>
-
-    <form action="" method="post" class="my-form">
-            <button type="submit" class="btn btn-danger">
-               <i class="fa-solid fa-trash-can"></i>
-                Delete
-            </button>
+<div class="narrow">
+    <h1>Delete product</h1>
+    <form action="" method="post" class="panel">
+        {{ token() }}
+        <p>Delete the product “{{ product.name }}”? It leaves the shop and any carts. Old bills stay as they are.</p>
+        <button class="btn danger">{{ icon('trash') }}Delete</button>
+        <a href="{{ url_for('show_category', category_id=product.category_id) }}">Keep it</a>
+    </form>
+</div>
 {% endblock %}

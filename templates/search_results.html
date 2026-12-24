@@ -1,20 +1,20 @@
 {% extends 'layout.html' %}
+{% from 'macros.html' import icon %}
 
-{% block title %}
-    Search results
-{% endblock %}
+{% block title %}Search results{% endblock %}
 
 {% block content %}
-    <form action="{{url_for('search')}}" method="GET" class="d-flex my-4" role="search">
-        <input class="form-control me-2" type="search" value="{{query}}" placeholder="Search for a product..." aria-label="Search" name="query">
-        <button class="btn btn-outline-primary" type="submit">Search</button>
+    <form action="{{ url_for('search') }}" method="get" class="search" role="search">
+        <label class="sr" for="query">Search for a product</label>
+        <input id="query" type="search" name="query" value="{{ query }}" maxlength="60" placeholder="Search for a product">
+        <button class="btn">{{ icon('search') }}<span>Search</span></button>
     </form>
-    <h1>Results for "{{query}}"</h1>
-    <div class="d-flex flex-wrap justify-content-center gap-3">
+    <h1>Results for “{{ query }}”</h1>
+    <div class="grid">
         {% for product in products %}
             {% include 'product/card.html' %}
         {% else %}
-            <p class="text-muted">No product matches.</p>
+            <div class="empty"><p>No product matches.</p><a class="btn" href="{{ url_for('index') }}">See the whole shop</a></div>
         {% endfor %}
     </div>
 {% endblock %}

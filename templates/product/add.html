@@ -1,51 +1,15 @@
 {% extends 'layout.html' %}
+{% from 'macros.html' import icon %}
 
-{% block title %}
-    Add Product
-{% endblock %}
+{% block title %}Add product{% endblock %}
 
 {% block content %}
-    <h1 class="display-1">
-        Add Product
-    </h1>
-<!--   id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(), nullable=False)
-    price = db.Column(db.Float, nullable=False)
-    category_id = db.Column(db.Integer, db.ForeignKey('category.id'), nullable=False)
-    quantity = db.Column(db.Integer, nullable=False)
-    man_date = db.Column(db.Date, nullable=False) -->
-    <form action="{{url_for('add_product_post')}}" method="post" class="my-form">
-        <div class="form-group">
-            <label for="name" class="form-label">Product Name:</label>
-            <input type="text" name="name" id="name" class="form-control" required>
-        </div>
-        <div class="form-group">
-            <label for="price" class="form-label">Price:</label>
-            <input type="float" min="1" value="1" name="price" id="price" class="form-control" required>
-        </div>
-        <div class="form-group">
-            <label for="category_id" class="form-label">Category:</label>
-            <select name="category_id" id="category_id" class="form-control" required>
-                {% for cat in categories %}
-                {% if cat.id == category.id %}
-                    <option selected value="{{cat.id}}">{{cat.name}}</option>
-                {% else %}
-                    <option value="{{cat.id}}">{{cat.name}}</option>
-                {% endif %}
-                {% endfor %}
-            </select>
-        </div>
-        <div class="form-group">
-            <label for="quantity" class="form-label">Quantity:</label>
-            <input type="number" min="1" value="1" name="quantity" id="quantity" class="form-control" required>
-        </div>
-        <div class="form-group">
-            <label for="man_date" class="form-label">Manufacture Date:</label>
-            <input type="date" name="man_date" id="man_date" value="{{now}}" class="form-control" required>
-        </div>
-        <div class="form-group">
-            <button type="submit" class="btn btn-success">
-                <i class="fas fa-plus"></i>
-                Add
-            </button>
+<div class="narrow">
+    <h1>Add product</h1>
+    <form action="{{ url_for('add_product_post') }}" method="post" enctype="multipart/form-data" class="panel">
+        {% include 'product/_form.html' %}
+        <button class="btn">{{ icon('plus') }}Add</button>
+        <a href="{{ url_for('show_category', category_id=category.id) }}">Cancel</a>
+    </form>
+</div>
 {% endblock %}

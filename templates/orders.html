@@ -1,63 +1,27 @@
 {% extends 'layout.html' %}
+{% from 'macros.html' import icon %}
+
+{% block title %}Your orders{% endblock %}
 
 {% block content %}
-    <h1 class="display-1">Orders</h1>
-    <button class="btn btn-primary" onclick="window.print()">
-        <i class="fas fa-print"></i>
-        Print Orders 
-    </button>
-
-    <a href="{{url_for('export_csv')}}" class="btn btn-outline-primary">
-        <i class="fas fa-file-csv"></i>
-        Export as CSV
-    </a>
-    <hr>
-    {% if transactions|length >0 %}
-        {% for transaction in transactions %}
-            <div class="heading">
-                <h2 class="text-muted">Transaction #{{transaction.id}}</h2>
-                <p class="datetime">{{transaction.datetime.strftime('%d %B %Y, %I:%M %p')}}</p>
-            </div>
-            <div class="orders">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Product Name</th>
-                            <th>Quantity</th>
-                            <th>Price</th>
-                            <th>Subtotal</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for item in transaction.orders %}
-                            <tr>
-                                <td>{{item.product.name}}</td>
-                                <td>{{item.quantity}}</td>
-                                <td>&#8377;{{(item.price / item.quantity)|round(2)}}</td>
-                                <td>&#8377;{{item.price|round(2)}}</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+    <div class="head">
+        <h1>Your orders</h1>
+        {% if transactions %}
+        <div class="actions">
+            <button type="button" class="btn quiet" data-print>{{ icon('print') }}Print all</button>
+            <a href="{{ url_for('export_csv') }}" class="btn quiet">{{ icon('download') }}Export as CSV</a>
+        </div>
+        {% endif %}
+    </div>
+    <div class="bills">
+        {% for bill in transactions %}
+            {% include '_bill.html' %}
+        {% else %}
+            <div class="empty">
+                <img src="{{ url_for('static', filename='pictures/bag.svg') }}" alt="" width="140" height="140">
+                <p>No orders yet. Your bills will be kept here.</p>
+                <a class="btn" href="{{ url_for('index') }}">Start shopping</a>
             </div>
         {% endfor %}
-    {% else %}
-        <div class="alert alert-info">
-            <h2>No Orders</h2>
-        </div>
-    {% endif %}
-{% endblock %}
-
-{% block style %}
-<style>
-    .heading {
-        display: flex;
-        flex-direction: row;
-        justify-content: space-between;
-        align-items: center;
-    }
-    .datetime {
-        font-size: 1rem;
-    }
-</style>
+    </div>
 {% endblock %}

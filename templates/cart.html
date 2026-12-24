@@ -1,58 +1,59 @@
 {% extends 'layout.html' %}
+{% from 'macros.html' import icon, token, stepper %}
+
+{% block title %}Your cart{% endblock %}
 
 {% block content %}
-<h1>Your Shopping Cart</h1>
+<h1>Your cart</h1>
 {% if carts %}
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Product</th>
-                <th>Quantity</th>
-                <th>Price</th>
-                <th>Total</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
+    <div class="cart">
+        <ul class="lines">
             {% for item in carts %}
-            <tr>
-                <td>{{ item.product.name }}</td>
-                <td>{{ item.quantity }}</td>
-                <td>{{ item.product.price }}</td>
-                <td>{{ (item.quantity * item.product.price)|round(2) }}</td>
-                <td>
-                    <form action="{{ url_for('delete_cart', id=item.id) }}" method="post" style="display:inline;">
-                        <button class="btn btn-danger btn-sm">
-                            <i class="fas fa-trash"></i> Remove
-                        </button>
-                    </form>
-                </td>
-            </tr>
+            {% set product = item.product %}
+            <li>
+                <img src="{{ product|picture }}" alt="" width="84" height="84">
+                <div class="what">
+                    <strong>{{ product|short_name }}</strong>
+                    <span class="meta">{% if product|unit_of %}{{ product|unit_of }} · {% endif %}{{ product.price|rupees }} each</span>
+                    {% if item.quantity > product.quantity %}
+                        <span class="badge out">{{ 'Sold out' if product.quantity == 0 else 'Only %d in stock'|format(product.quantity) }}</span>
+                    {% endif %}
+                </div>
+                <form action="{{ url_for('update_cart', id=item.id) }}" method="post" class="change" data-autosubmit>
+                    {{ token() }}
+                    {# first button of the form, so that Enter saves the typed number instead of pressing minus #}
+                    <button class="sr" tabindex="-1" aria-hidden="true">Update</button>
+                    <span class="stepper">
+                        <button name="step" value="-1" aria-label="One less {{ product|short_name }}">{{ icon('minus') }}</button>
+                        <input type="number" name="quantity" value="{{ item.quantity }}" min="0" max="100000" inputmode="numeric" aria-label="Quantity of {{ product|short_name }}" required>
+                        <button name="step" value="1" aria-label="One more {{ product|short_name }}">{{ icon('plus') }}</button>
+                    </span>
+                </form>
+                <strong class="line-total">{{ (item.quantity * product.price)|rupees }}</strong>
+                <form action="{{ url_for('delete_cart', id=item.id) }}" method="post">
+                    {{ token() }}
+                    <button class="icon-btn" aria-label="Remove {{ product|short_name }}" title="Remove">{{ icon('trash') }}</button>
+                </form>
+            </li>
             {% endfor %}
-        </tbody>
-        <tfoot>
-            <tr>
-                <td colspan="3" class="text-start"><strong>Total:</strong></td>
-                <td>
-                    {{total|round(2)}}
-                </td>
-                <td>
-                    <form action="{{url_for('checkout')}}" method="post" style="display:inline;">
-                        <button class="btn btn-success btn-sm">
-                            <i class="fas fa-shopping-cart"></i> Checkout
-                        </button>
-                    </form>
-                </td>
-            </tr>
-        </tfoot>
-    </table>
-
+        </ul>
+        <aside class="summary">
+            <h2>To pay</h2>
+            <p class="total">{{ total|rupees }}</p>
+            <p class="meta">{{ carts|sum(attribute='quantity') }} items. This is a sample shop: no money is taken.</p>
+            {% if short %}<p class="warn">{{ icon('alert') }}Some items are more than what is left. Please change them first.</p>{% endif %}
+            <form action="{{ url_for('checkout') }}" method="post" data-once>
+                {{ token() }}
+                <button class="btn big" {{ 'disabled' if short }}>Place order</button>
+            </form>
+            <a href="{{ url_for('index') }}">Add more things</a>
+        </aside>
+    </div>
 {% else %}
-    <div class="alert alert-info" role="alert">
-        Your cart is empty. <a href="{{ url_for('index') }}" class="alert-link">Continue shopping</a>.
+    <div class="empty">
+        <img src="{{ url_for('static', filename='pictures/bag.svg') }}" alt="" width="140" height="140">
+        <p>Your cart is empty.</p>
+        <a class="btn" href="{{ url_for('index') }}">Continue shopping</a>
+    </div>
 {% endif %}
-{% endblock %}
-
-{% block style %}
-    
 {% endblock %}

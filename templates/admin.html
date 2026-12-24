@@ -1,79 +1,89 @@
 {% extends 'layout.html' %}
+{% from 'macros.html' import icon, token %}
 
-{% block title %}
-    Admin Dashboard
-{% endblock %}
+{% block title %}Admin dashboard{% endblock %}
 
 {% block content %}
-    <h1 class="display-1">Admin Dashboard</h1>
-    <a href="{{url_for('add_category')}}" class="btn btn-success">
-        <i class="fas fa-plus"></i>
-        add
-    </a>
-    <h2 class="display-2">Categories</h2>
+    <div class="head">
+        <h1>Admin dashboard</h1>
+        <div class="actions">
+            {% if categories %}<a href="{{ url_for('add_product', category_id=categories[0].id) }}" class="btn">{{ icon('plus') }}Add product</a>{% endif %}
+            <a href="{{ url_for('add_category') }}" class="btn quiet">{{ icon('plus') }}Add category</a>
+        </div>
+    </div>
 
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Category ID</th>
-                <th>Category Name</th>
-                <th># of Products</th>
-                <th>Category Actions</th>
-            </tr>
-        </thead>
+    <dl class="stats">
+        <div><dt>Products</dt><dd>{{ products|length }}</dd></div>
+        <div class="{{ 'attention' if low }}"><dt>Running low</dt><dd>{{ low|length }}</dd></div>
+        <div><dt>Stock is worth</dt><dd>{{ stock_value|round|rupees }}</dd></div>
+        <div><dt>Orders today</dt><dd>{{ todays_orders }} <small>{{ todays_sales|rupees }}</small></dd></div>
+    </dl>
+
+    <div class="columns">
+        <section class="panel">
+            <h2>{{ icon('alert') }}Low stock</h2>
+            {% if low %}
+            <ul class="low-list">
+                {% for product in low %}
+                <li>
+                    <img src="{{ product|picture }}" alt="" width="48" height="48">
+                    <div><a href="{{ url_for('edit_product', id=product.id) }}">{{ product.name }}</a>
+                        <span class="badge {{ 'out' if product.quantity == 0 else 'low' }}">{{ 'Out of stock' if product.quantity == 0 else '%d left'|format(product.quantity) }}</span></div>
+                    <form action="{{ url_for('restock_product', id=product.id) }}" method="post">
+                        {{ token() }}
+                        <input type="number" name="add" value="10" min="1" max="100000" aria-label="Number to add to {{ product.name }}" required>
+                        <button class="btn quiet">Add stock</button>
+                    </form>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+                <p>Nothing is running low. Everything has more than {{ low_stock }} in stock.</p>
+            {% endif %}
+        </section>
+
+        <section class="panel">
+            <h2>{{ icon('bill') }}Latest orders</h2>
+            <ul class="recent">
+                {% for bill in recent %}
+                <li><a href="{{ url_for('order', id=bill.id) }}">Bill {{ bill.id }}</a><span>{{ customer_name(bill) }}<small>{{ bill.datetime.strftime('%d %b, %I:%M %p') }}</small></span><strong>{{ bill.total|rupees }}</strong></li>
+                {% else %}
+                <li>No orders yet.</li>
+                {% endfor %}
+            </ul>
+        </section>
+    </div>
+
+    <h2>Categories</h2>
+    {% if categories %}
+    <table class="table stack">
+        <thead><tr><th scope="col">Category</th><th scope="col">Products</th><th scope="col">Running low</th><th scope="col">Actions</th></tr></thead>
         <tbody>
             {% for category in categories %}
-                <tr>
-                    <td>{{category.id}}</td>
-                    <td>{{category.name}}</td>
-                    <td>{{category.products|length}}</td>
-                    <td>
-                        <a href="{{url_for('show_category', category_id=category.id)}}" class="btn btn-info">
-                            <i class="fas fa-eye"></i>View
-                        </a>
-                        <a href="{{url_for('edit_category', category_id=category.id)}}" class="btn btn-warning">
-                            <i class="fas fa-edit"></i>
-                            Edit
-                        </a>
-                        <a href="{{url_for('delete_category', category_id=category.id)}}" class="btn btn-danger">
-                            <i class="fas fa-trash"></i>
-                            Delete
-                        </a>
-                    </td>
-                </tr>
+            <tr>
+                <td data-label="Category"><a href="{{ url_for('show_category', category_id=category.id) }}"><strong>{{ category.name }}</strong></a></td>
+                <td data-label="Products">{{ category.on_sale|length }}</td>
+                <td data-label="Running low">{{ category.on_sale|selectattr('quantity', 'le', low_stock)|list|length }}</td>
+                <td class="row-actions">
+                    <a href="{{ url_for('show_category', category_id=category.id) }}" class="btn quiet">{{ icon('eye') }}View</a>
+                    <a href="{{ url_for('edit_category', category_id=category.id) }}" class="btn quiet">{{ icon('edit') }}Edit</a>
+                    <a href="{{ url_for('delete_category', category_id=category.id) }}" class="btn quiet danger">{{ icon('trash') }}Delete</a>
+                </td>
+            </tr>
             {% endfor %}
         </tbody>
     </table>
-    <hr>
 
-    <h2 class="display-2">Summary:</h2>
-    <div>
-        <canvas id="myChart"></canvas>
-    </div>
+    <section class="panel">
+        <h2>Products in each category</h2>
+        <div class="chart"><canvas id="myChart" role="img" aria-label="Bar chart of the number of products in each category. The same numbers are in the table above."></canvas></div>
+        <script type="application/json" id="chart-data">{{ {'labels': category_names, 'sizes': category_sizes}|tojson }}</script>
+    </section>
+    {% else %}
+        <div class="empty"><p>No categories yet. Add one to start filling the shop.</p></div>
+    {% endif %}
 {% endblock %}
 
 {% block script %}
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script>
-  const ctx = document.getElementById('myChart');
-
-  new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: {{ category_names|tojson }},
-      datasets: [{
-        label: '# of Products',
-        data: {{ category_sizes|tojson }},
-        borderWidth: 1
-      }]
-    },
-    options: {
-      scales: {
-        y: {
-          beginAtZero: true
-        }
-      }
-    }
-  });
-</script>
+    <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}" defer></script>
 {% endblock %}

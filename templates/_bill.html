@@ -1,0 +1,25 @@
+<article class="bill">
+    <header>
+        <strong class="bill-shop">Grocery</strong>
+        <div>
+            <h2><a href="{{ url_for('order', id=bill.id) }}">Bill no. {{ bill.id }}</a></h2>
+            <p>{{ bill.datetime.strftime('%d %B %Y, %I:%M %p') }}</p>
+            <p>{{ customer_name(bill) }}</p>
+        </div>
+    </header>
+    <table>
+        <thead><tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">Rate</th><th scope="col">Amount</th></tr></thead>
+        <tbody>
+            {% for item in bill.orders %}
+            <tr>
+                <td>{{ item.title }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>{{ (item.price / item.quantity)|rupees }}</td>
+                <td>{{ item.price|rupees }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot><tr><th scope="row" colspan="3">Total</th><td>{{ bill.total|rupees }}</td></tr></tfoot>
+    </table>
+    <p class="thanks">Thank you. Please come again.</p>
+</article>

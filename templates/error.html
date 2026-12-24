@@ -1,0 +1,12 @@
+{% extends 'layout.html' %}
+
+{% block title %}{{ code }} · Grocery{% endblock %}
+
+{% block content %}
+<div class="empty">
+    <img src="{{ url_for('static', filename='pictures/bag.svg') }}" alt="" width="140" height="140">
+    <h1>{{ code }}</h1>
+    <p>{{ message }}</p>
+    <a class="btn" href="{{ url_for('index') }}">Back to the shop</a>
+</div>
+{% endblock %}

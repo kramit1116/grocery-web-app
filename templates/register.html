@@ -1,31 +1,19 @@
 {% extends 'layout.html' %}
+{% from 'macros.html' import token %}
 
-{% block title %}
-    Register Page
-{% endblock %}
+{% block title %}Register{% endblock %}
 
 {% block content %}
-    <h1 class="display-1">Register</h1>
-    <form action="" class="my-form" method="post">
-        <div class="my-form">
-            <div class="form-group">
-                <label for="username" class="form-label">Username</label>
-                <input type="text" name="username" class="form-control" required>
-            </div>
-            <div class="form-group">
-                <label for="password" class="form-label">Password</label>
-                <input type="password" name="password" class="form-control" required>
-            </div>
-            <div class="form-group">
-                <label for="confirm-password" class="form-label" >Confirm Password</label>
-                <input type="password" name="confirm-password" class="form-control" required></div>
-            <div class="form-group">
-                <label for="name" class="form-label">Name</label>
-                <input type="text" name="name" class="form-control" id="name">
-            </div>
-            <div class="form-group">
-                <input type="submit" value="Register" class="btn btn-primary">
-            </div>
-        </div>
+<div class="narrow">
+    <h1>Register</h1>
+    <form action="{{ url_for('register_post') }}" class="panel" method="post">
+        {{ token() }}
+        <label>Username <input type="text" name="username" value="{{ username }}" maxlength="32" autocomplete="username" autocapitalize="none" required></label>
+        <label>Password <input type="password" name="password" maxlength="128" autocomplete="new-password" required></label>
+        <label>Confirm password <input type="password" name="confirm-password" maxlength="128" autocomplete="new-password" required></label>
+        <label><span>Your name <small>(printed on bills, optional)</small></span> <input type="text" name="name" value="{{ name }}" maxlength="60" autocomplete="name"></label>
+        <button class="btn">Register</button>
+        <p>Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
     </form>
+</div>
 {% endblock %}

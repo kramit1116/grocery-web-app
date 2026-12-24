@@ -1,24 +1,32 @@
 {% extends 'layout.html' %}
+{% from 'macros.html' import token %}
 
-{% block title %}
-    Login Page
-{% endblock %}
-      
+{% block title %}Log in{% endblock %}
+
 {% block content %}
-    <h1 class="display-1">Login</h1>
-    <form action="" class="my-form" method="post">
-        <div class="my-form">
-            <div class="form-group">
-                <label for="username" class="form-label">Username</label>
-                <input type="text" name="username" class="form-control" required>
-            </div>
-            <div class="form-group">
-                <label for="password" class="form-label">Password</label>
-                <input type="password" name="password" class="form-control" required>
-            </div>
-            <div class="form-group">
-                <input type="submit" value="Login" class="btn btn-primary">
-            </div>
-        </div>
+<div class="narrow">
+    <h1>Log in</h1>
+    {% if demo %}
+    <section class="demo-logins" aria-label="Demo logins">
+        <h2>Just looking? One click:</h2>
+        <form action="{{ url_for('demo_login', role='customer') }}" method="post">
+            {{ token() }}
+            <button class="btn big">Shop as a customer</button>
+            <p>Fill a cart, order, see and print old bills.</p>
+        </form>
+        <form action="{{ url_for('demo_login', role='admin') }}" method="post">
+            {{ token() }}
+            <button class="btn big quiet">Run the shop as the admin</button>
+            <p>Add and edit products, upload photos, watch the stock.</p>
+        </form>
+    </section>
+    {% endif %}
+    <form action="{{ url_for('login_post') }}" class="panel" method="post">
+        {{ token() }}
+        <label>Username <input type="text" name="username" maxlength="32" autocomplete="username" autocapitalize="none" required></label>
+        <label>Password <input type="password" name="password" maxlength="128" autocomplete="current-password" required></label>
+        <button class="btn">Log in</button>
+        <p>New here? <a href="{{ url_for('register') }}">Make an account</a></p>
     </form>
+</div>
 {% endblock %}

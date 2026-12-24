@@ -1,35 +1,23 @@
-<div class="card" style="width: 18rem;">
-    <img src="https://picsum.photos/200/200" class="card-img-top" alt="{{product.name}}">
+{% from 'macros.html' import icon, token, stepper %}
+<article class="card {{ 'sold-out' if product.quantity == 0 }}" id="p{{ product.id }}">
+    <img src="{{ product|picture }}" alt="{{ product|short_name }}" width="200" height="200" loading="lazy">
     <div class="card-body">
-        <h5 class="card-title">{{product.name}}</h5>
-        <p class="card-text">
-            <div class="price">
-                <strong>Price:</strong>
-                &#8377;{{product.price}}
-            </div>
-            <div class="available">
-                <strong>Available:</strong>
-                {{product.quantity}}
-            </div>
-            <div class="man_date">
-                <strong>Manufacture Date:</strong>
-                {{product.man_date}}
-            </div>
+        <h3>{{ product|short_name }}</h3>
+        <p class="meta">{% if product|unit_of %}{{ product|unit_of }} · {% endif %}packed {{ product.man_date.strftime('%d %b %Y') }}</p>
+        <p class="price">{{ product.price|rupees }}
+            {% if product.quantity and product.quantity <= low_stock %}<span class="badge low">Only {{ product.quantity }} left</span>{% endif %}
         </p>
-        {% if product.quantity >0 %}
-            <div class="quantity">
-                <form action="{{url_for('add_to_cart', product_id=product.id)}}" class="form" method="POST">
-                    <label for="{{product.id}}" >Quantity:</label>
-                    <input type="number" class='form-control' id ='{{product.id}}' name="quantity" min="1" max="{{product.quantity}}" value="1">
-                    <input type="submit" value="Add to Cart" class="btn btn-success">
-                </form>
-            </div>
+        {% if user and user.is_admin %}
+            <a class="btn quiet" href="{{ url_for('edit_product', id=product.id) }}">{{ icon('edit') }}Edit</a>
+        {% elif product.quantity > 0 %}
+            <form action="{{ url_for('add_to_cart', product_id=product.id) }}" method="post" class="add">
+                {{ token() }}
+                <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                {{ stepper('quantity', 1, product.quantity, product|short_name) }}
+                <button class="btn">Add</button>
+            </form>
         {% else %}
-
-            <button class="alert alert-warning" role="alert">
-                <i class="fas fa-times"></i>
-                 Out of Stock!
-            </button>
+            <p class="soldout-note">Out of stock</p>
         {% endif %}
     </div>
-</div>
+</article>

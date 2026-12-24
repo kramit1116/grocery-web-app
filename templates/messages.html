@@ -1,15 +1,5 @@
-{% with messages = get_flashed_messages() %}
-    {% if messages %}
-        {% for message in messages %}
-        {% if 'success' in message|lower %}
-            <div class="alert alert-success" role="alert">
-            {{ message }}
-        </div>
-        {% else %}
-            <div class="alert alert-danger" role="alert">
-            {{ message }}
-        </div>
-        {% endif %}
-        {% endfor %}
-    {% endif %}
-    {% endwith %}
+<div class="toasts" aria-live="polite">
+    {% for kind, message in get_flashed_messages(with_categories=true) %}
+        <div class="toast {{ kind }}" role="{{ 'alert' if kind == 'error' else 'status' }}">{{ message }}</div>
+    {% endfor %}
+</div>

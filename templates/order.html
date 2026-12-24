@@ -1,0 +1,15 @@
+{% extends 'layout.html' %}
+{% from 'macros.html' import icon %}
+
+{% block title %}Bill no. {{ bill.id }}{% endblock %}
+
+{% block content %}
+    <div class="head">
+        <h1>Your bill</h1>
+        <div class="actions">
+            <button type="button" class="btn" data-print>{{ icon('print') }}Print</button>
+            <a class="btn quiet" href="{{ url_for('admin') if user.is_admin else url_for('orders') }}">{{ 'Back to dashboard' if user.is_admin else 'All orders' }}</a>
+        </div>
+    </div>
+    <div class="bills single">{% include '_bill.html' %}</div>
+{% endblock %}
