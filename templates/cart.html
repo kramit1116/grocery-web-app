@@ -19,7 +19,7 @@
                 <td>{{ item.product.name }}</td>
                 <td>{{ item.quantity }}</td>
                 <td>{{ item.product.price }}</td>
-                <td>{{ item.quantity * item.product.price }}</td>
+                <td>{{ (item.quantity * item.product.price)|round(2) }}</td>
                 <td>
                     <form action="{{ url_for('delete_cart', id=item.id) }}" method="post" style="display:inline;">
                         <button class="btn btn-danger btn-sm">
@@ -34,7 +34,7 @@
             <tr>
                 <td colspan="3" class="text-start"><strong>Total:</strong></td>
                 <td>
-                    {{total}}
+                    {{total|round(2)}}
                 </td>
                 <td>
                     <form action="{{url_for('checkout')}}" method="post" style="display:inline;">

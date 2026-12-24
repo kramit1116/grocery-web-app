@@ -1,11 +1,23 @@
-from flask import Flask,render_template,request,redirect,url_for,flash,session
+from flask import Response,render_template,request,redirect,url_for,flash,session
 from models import db, User, Product, Category, Order, Cart, Transaction
 from werkzeug.security import generate_password_hash,check_password_hash
 from functools import wraps
 from datetime import datetime
-from app import app
+from core import app
 import csv
-from uuid import uuid4
+import io
+import pytz
+
+def now():
+    """The time in India: a server's own clock usually runs on UTC."""
+    return datetime.now(pytz.timezone('Asia/Kolkata')).replace(tzinfo=None)
+
+def current_user():
+    """The logged-in user, or None. Forgets a login whose user no longer exists."""
+    user = db.session.get(User, session['user_id']) if 'user_id' in session else None
+    if not user:
+        session.pop('user_id', None)
+    return user
 
 @app.route('/login')
 def login():
@@ -59,7 +71,7 @@ def register_post():
 def auth_required(func):
     @wraps(func)
     def inner(*args, **kwargs):
-        if 'user_id' in session:
+        if current_user():
             return func(*args, **kwargs)
         else:
             flash('Please login to continue.')
@@ -69,10 +81,10 @@ def auth_required(func):
 def admin_required(func):
     @wraps(func)
     def inner(*args, **kwargs):
-        if 'user_id' not in session:
+        user = current_user()
+        if not user:
             flash('Please login to continue.')
             return redirect(url_for('login'))
-        user = User.query.get(session['user_id'])
         if not user.is_admin:
             flash('You are not authorized to access this page.')
             return redirect(url_for('index'))
@@ -87,6 +99,7 @@ def profile():
 
 # write route for editing profile
 @app.route('/profile', methods=["POST"])
+@auth_required
 def profile_post():
     username = request.form.get('username')
     cpassword = request.form.get('cpassword')
@@ -119,7 +132,7 @@ def profile_post():
 
 @app.route('/logout')
 def logout():
-    session.pop('user_id')
+    session.pop('user_id', None)
     return redirect(url_for('login'))
 
 @app.route('/admin')
@@ -141,6 +154,9 @@ def add_category_post():
     name = request.form['name']
     if not name:
         flash('Category name is required.')
+        return redirect(url_for('add_category'))
+    if Category.query.filter_by(name=name).first():
+        flash('Category name must be unique.')
         return redirect(url_for('add_category'))
     new_category = Category(name=name)
     db.session.add(new_category)
@@ -186,7 +202,11 @@ def edit_category_post(category_id):
 @app.route('/category/<int:category_id>/delete')
 @admin_required
 def delete_category(category_id):
-    return render_template('category/delete.html',category=Category.query.get(category_id))
+    category = Category.query.get(category_id)
+    if not category:
+        flash('Category does not exist.')
+        return redirect(url_for('admin'))
+    return render_template('category/delete.html',category=category)
 
 @app.route('/category/<int:category_id>/delete',methods= ['POST'])
 @admin_required
@@ -208,8 +228,7 @@ def add_product(category_id):
     if not category:
         flash('Category does not exist.')
         return redirect(url_for('admin'))
-    now = datetime.now().strftime('%Y-%m-%d')
-    return render_template('product/add.html',category=category, categories=categories,now=now)
+    return render_template('product/add.html',category=category, categories=categories,now=now().strftime('%Y-%m-%d'))
 
 @app.route('/product/add', methods=['POST'])
 @admin_required
@@ -240,7 +259,7 @@ def add_product_post():
         flash('Price and quantity must be non-negative.')
         return redirect(url_for('add_product', category_id=category.id))
     
-    if man_date > datetime.now().date():
+    if man_date > now().date():
         flash('Manufacture date cannot be in the future.')
         return redirect(url_for('add_product', category_id=category.id))
 
@@ -275,7 +294,7 @@ def edit_product_post(id):
         return redirect(url_for('admin'))
     if not name or not price or not man_date or not quantity:
         flash('Please fill all the required fields.')
-        return redirect(url_for('add_product', category_id=category.id))
+        return redirect(url_for('edit_product', id=id))
     
     try:
         price = float(price)
@@ -283,17 +302,20 @@ def edit_product_post(id):
         man_date =  datetime.strptime(man_date, '%Y-%m-%d').date()
     except ValueError:
         flash('Please enter valid values for price and quantity.')
-        return redirect(url_for('add_product', category_id=category.id))
+        return redirect(url_for('edit_product', id=id))
     
     if price < 0 or quantity < 0:
         flash('Price and quantity must be non-negative.')
-        return redirect(url_for('add_product', category_id=category.id))
+        return redirect(url_for('edit_product', id=id))
     
-    if man_date > datetime.now().date():
+    if man_date > now().date():
         flash('Manufacture date cannot be in the future.')
-        return redirect(url_for('add_product', category_id=category.id))
+        return redirect(url_for('edit_product', id=id))
 
     product = Product.query.get(id)
+    if not product:
+        flash('Product does not exist.')
+        return redirect(url_for('admin'))
     product.name = name
     product.price = price
     product.category_id = category.id
@@ -350,7 +372,11 @@ def index():
         elif parameter == 'pname':
             return render_template('index.html', categories=categories,param=parameter, query=query,parameters=parameters,value=query)
         elif parameter == 'price':
-            query = float(query)
+            try:
+                query = float(query)
+            except ValueError:
+                flash('Max price must be a number.')
+                return redirect(url_for('index'))
             return render_template('index.html',categories=categories,param=parameter,query=query,parameters=parameters,value=query)
     return render_template('index.html',categories=categories,parameters=parameters)
 
@@ -364,7 +390,7 @@ def add_to_cart(product_id):
     quantity = request.form.get('quantity')
     try:
         quantity = int(quantity)
-    except ValueError:
+    except (TypeError, ValueError):
         flash('Invalid quantity.')
         return redirect(url_for('index'))
     if quantity <= 0 or quantity > product.quantity:
@@ -425,7 +451,7 @@ def checkout():
         flash('Your cart is empty.')
         return redirect(url_for('cart'))
     
-    transaction = Transaction(user_id=session['user_id'], datetime=datetime.now())
+    transaction = Transaction(user_id=session['user_id'], datetime=now())
     for cart in carts:
         order = Order(
             transaction=transaction,
@@ -434,8 +460,10 @@ def checkout():
             price=cart.product.price * cart.quantity
         )
         if cart.quantity > cart.product.quantity:
-            flash(f'Not enough stock for {cart.product.name}. Available: {cart.product.quantity}, In Cart: {cart.quantity}')
-            return redirect(url_for('delete_cart', id=cart.id))
+            message = f'Not enough stock for {cart.product.name}. Available: {cart.product.quantity}, In Cart: {cart.quantity}'
+            db.session.rollback()
+            flash(message)
+            return redirect(url_for('cart'))
         cart.product.quantity -= cart.quantity
         db.session.add(order)
         db.session.delete(cart)
@@ -456,19 +484,12 @@ def orders():
 def export_csv():
     user = User.query.get(session['user_id'])
     transactions = Transaction.query.filter_by(user_id=user.id).all()
-    filename = uuid4().hex + '.csv'
-    url = 'static/csv/' + filename
-    with open(url, 'w', newline='') as file:
-        writer = csv.writer(file)
-        writer.writerow(['Transaction ID', 'DateTime','Product Name', 'Quantity', 'Price'
-        ])  # Write header
-        for transaction in transactions:
-            for order in transaction.orders:
-                writer.writerow([
-                    transaction.id,
-                    transaction.datetime,
-                    order.product.name,
-                    order.quantity,
-                    order.price
-                ])
-    return redirect(url_for('static', filename='csv/' + filename))            
+    # Written in memory: a deployed app cannot save files, and an order list must not sit at a public address.
+    file = io.StringIO(newline='')
+    writer = csv.writer(file)
+    writer.writerow(['Transaction ID', 'DateTime', 'Product Name', 'Quantity', 'Price'])
+    for transaction in transactions:
+        for order in transaction.orders:
+            writer.writerow([transaction.id, transaction.datetime, order.product.name, order.quantity, order.price])
+    return Response(file.getvalue(), mimetype='text/csv',
+                    headers={'Content-Disposition': 'attachment; filename=orders.csv'})

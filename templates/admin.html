@@ -60,10 +60,10 @@
   new Chart(ctx, {
     type: 'bar',
     data: {
-      labels: {{ category_names|safe }},
+      labels: {{ category_names|tojson }},
       datasets: [{
         label: '# of Products',
-        data: {{ category_sizes|safe }},
+        data: {{ category_sizes|tojson }},
         borderWidth: 1
       }]
     },
