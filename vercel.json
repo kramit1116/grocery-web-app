@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "flask",
-  "regions": ["sin1"]
+  "regions": ["sin1"],
+  "crons": [{ "path": "/internal/reset-demo", "schedule": "30 21 * * *" }]
 }
