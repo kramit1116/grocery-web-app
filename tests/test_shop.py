@@ -9,6 +9,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+from werkzeug.security import generate_password_hash
 from flask.testing import FlaskClient
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -461,3 +462,13 @@ def test_a_drawing_for_every_name():
 
 def test_rupees():
     assert [rupees(v) for v in (0, 45.5, 1000, 1234567, 136.499999)] == ['₹0', '₹45.50', '₹1,000', '₹12,34,567', '₹136.50']
+
+
+def test_demo_admin_cannot_upload(shop, monkeypatch):
+    stock(login('admin', 'admin-secret'))
+    monkeypatch.setitem(app.config, 'DEMO', True)
+    with app.app_context():
+        db.session.add(User(username='demo-x', passhash=generate_password_hash('pw'), is_admin=True, is_demo=True))
+        db.session.commit()
+    page = login('demo-x', 'pw').post('/product/1/edit', data=product_form(photo=(io.BytesIO(b'\x89PNG\r\n\x1a\n'), 'a.png')), follow_redirects=True)
+    assert 'switched off' in page.text and count(ProductPhoto) == 0

@@ -9,7 +9,7 @@ or download as CSV. The admin adds, edits and deletes categories and products, s
 reads the latest orders and has a chart of products per category.
 
 Every product has a picture. It is one of about 60 drawings, chosen from the words in the name (English or common Hindi:
-"Aloo", "Doodh", "Kela"), then from the category, and a shopping bag if nothing matches. The admin can upload a real photo
+"Aloo", "Doodh", "Kela"), then from the category, and a shopping bag if nothing matches. The admin can upload a real photo (not in the public demo)
 (JPEG, PNG or WebP, up to 1 MB) and that is shown instead.
 
 ## Run it

@@ -434,6 +434,8 @@ def read_product_form():
 
     photo = None
     file = request.files.get('photo')
+    if file and file.filename and current_user().is_demo:
+        return values, None, 'The demo shop keeps its drawings: photo uploads are switched off here.'
     if file and file.filename:
         data = file.read(MAX_PHOTO + 1)
         if len(data) > MAX_PHOTO:
